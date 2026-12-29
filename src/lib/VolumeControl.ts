@@ -1,5 +1,4 @@
 import { type Logger, type Volume } from 'yt-cast-receiver';
-import { kewToJSPromise } from './Utils.js';
 
 export interface VolumioVolume {
   vol: number;
@@ -53,10 +52,11 @@ export default class VolumeControl {
   async getVolume(): Promise<Volume> {
     if (this.#currentVolume === null) {
       try {
-        const volumioVolume = await kewToJSPromise(this.#commandRouter.volumioretrievevolume());
+        // Not volumioretrievevolume(): with mixer type 'None' it returns nothing and sets Volumio's volume to 100.
+        const state = this.#commandRouter.volumioGetState();
         this.#currentVolume = {
-          level: volumioVolume.vol,
-          muted: volumioVolume.mute
+          level: state.volume,
+          muted: state.mute
         };
       }
       catch (error: any) {

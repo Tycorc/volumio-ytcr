@@ -6,7 +6,7 @@ declare class ControllerYTCR implements NowPlayingPluginSupport {
     constructor(context: any);
     getUIConfig(): any;
     onVolumioStart(): any;
-    onStart(): any;
+    onStart(isRetry?: boolean): any;
     configSaveConnection(data: any): void;
     configConfirmSaveConnection(data: any): void;
     configSaveI18n(data: any): void;

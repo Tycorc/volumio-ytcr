@@ -46,7 +46,7 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
 var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
-var _ControllerYTCR_instances, _ControllerYTCR_serviceName, _ControllerYTCR_context, _ControllerYTCR_config, _ControllerYTCR_commandRouter, _ControllerYTCR_volatileCallback, _ControllerYTCR_previousTrackTimer, _ControllerYTCR_logger, _ControllerYTCR_player, _ControllerYTCR_volumeControl, _ControllerYTCR_receiver, _ControllerYTCR_dataStore, _ControllerYTCR_nowPlayingMetadataProvider, _ControllerYTCR_lifecycleEpoch, _ControllerYTCR_getMpdConfig, _ControllerYTCR_hasConnectedSenders, _ControllerYTCR_checkSendersAndPromptBeforeRestart;
+var _ControllerYTCR_instances, _ControllerYTCR_serviceName, _ControllerYTCR_context, _ControllerYTCR_config, _ControllerYTCR_commandRouter, _ControllerYTCR_volatileCallback, _ControllerYTCR_previousTrackTimer, _ControllerYTCR_logger, _ControllerYTCR_player, _ControllerYTCR_volumeControl, _ControllerYTCR_receiver, _ControllerYTCR_dataStore, _ControllerYTCR_nowPlayingMetadataProvider, _ControllerYTCR_lifecycleEpoch, _ControllerYTCR_getMpdConfig, _ControllerYTCR_hasConnectedSenders, _ControllerYTCR_checkSendersAndPromptBeforeRestart, _ControllerYTCR_scheduleRestart;
 const yt_cast_receiver_1 = __importStar(require("yt-cast-receiver"));
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore
@@ -203,7 +203,7 @@ class ControllerYTCR {
         __classPrivateFieldGet(this, _ControllerYTCR_config, "f").loadFile(configFile);
         return kew_1.default.resolve();
     }
-    onStart() {
+    onStart(isRetry = false) {
         var _a;
         const defer = kew_1.default.defer();
         const epoch = __classPrivateFieldSet(this, _ControllerYTCR_lifecycleEpoch, (_a = __classPrivateFieldGet(this, _ControllerYTCR_lifecycleEpoch, "f"), ++_a), "f");
@@ -251,6 +251,8 @@ class ControllerYTCR {
             YTCRContext_js_1.default.toast('warning', YTCRContext_js_1.default.getI18n('YTCR_DISCONNECTED', sender.name));
             this.refreshUIConfig();
         });
+        // The receiver stops itself when it cannot reconnect to YouTube, e.g. during a network outage.
+        receiver.on('terminate', () => __classPrivateFieldGet(this, _ControllerYTCR_instances, "m", _ControllerYTCR_scheduleRestart).call(this, epoch));
         __classPrivateFieldGet(this, _ControllerYTCR_player, "f").on('action', (action) => {
             void (async () => {
                 if (action.name === 'play' && !this.isCurrentService()) {
@@ -354,11 +356,12 @@ class ControllerYTCR {
                     receiver.removeAllListeners();
                     await receiver.stop().catch((err) => __classPrivateFieldGet(this, _ControllerYTCR_logger, "f").error('[ytcr] Error stopping receiver:', err));
                 }
-                else if (!cancelled) {
+                else if (!cancelled && !isRetry) {
                     YTCRContext_js_1.default.toast('error', YTCRContext_js_1.default.getI18n('YTCR_RECEIVER_START_ERR', error instanceof Error ? error.message : String(error)));
                 }
                 if (!cancelled) {
                     __classPrivateFieldSet(this, _ControllerYTCR_nowPlayingMetadataProvider, null, "f");
+                    __classPrivateFieldGet(this, _ControllerYTCR_instances, "m", _ControllerYTCR_scheduleRestart).call(this, epoch);
                 }
             }
         })();
@@ -611,6 +614,14 @@ _ControllerYTCR_serviceName = new WeakMap(), _ControllerYTCR_context = new WeakM
     else {
         onCheckPass();
     }
+}, _ControllerYTCR_scheduleRestart = function _ControllerYTCR_scheduleRestart(epoch) {
+    __classPrivateFieldGet(this, _ControllerYTCR_logger, "f").info('[ytcr] Receiver is down. Starting again in one minute...');
+    setTimeout(() => {
+        // Skip if the plugin has been stopped or restarted in the meantime.
+        if (epoch === __classPrivateFieldGet(this, _ControllerYTCR_lifecycleEpoch, "f")) {
+            this.onStop().fin(() => this.onStart(true));
+        }
+    }, 60000);
 };
 module.exports = ControllerYTCR;
 //# sourceMappingURL=index.js.map

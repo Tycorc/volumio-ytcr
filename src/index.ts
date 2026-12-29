@@ -181,7 +181,7 @@ class ControllerYTCR implements NowPlayingPluginSupport {
     return libQ.resolve();
   }
 
-  onStart() {
+  onStart(isRetry = false) {
     const defer = libQ.defer();
     const epoch = ++this.#lifecycleEpoch;
 
@@ -235,6 +235,9 @@ class ControllerYTCR implements NowPlayingPluginSupport {
       ytcr.toast('warning', ytcr.getI18n('YTCR_DISCONNECTED', sender.name));
       this.refreshUIConfig();
     });
+
+    // The receiver stops itself when it cannot reconnect to YouTube, e.g. during a network outage.
+    receiver.on('terminate', () => this.#scheduleRestart(epoch));
 
     this.#player.on('action', (action: ActionEvent) => {
       void (async () => {
@@ -340,11 +343,12 @@ class ControllerYTCR implements NowPlayingPluginSupport {
           receiver.removeAllListeners();
           await receiver.stop().catch((err: unknown) => this.#logger.error('[ytcr] Error stopping receiver:', err));
         }
-        else if (!cancelled) {
+        else if (!cancelled && !isRetry) {
           ytcr.toast('error', ytcr.getI18n('YTCR_RECEIVER_START_ERR', error instanceof Error ? error.message : String(error)));
         }
         if (!cancelled) {
           this.#nowPlayingMetadataProvider = null;
+          this.#scheduleRestart(epoch);
         }
       }
     })();
@@ -541,6 +545,16 @@ class ControllerYTCR implements NowPlayingPluginSupport {
     return this.onStop().then(() => {
       return this.onStart();
     });
+  }
+
+  #scheduleRestart(epoch: number) {
+    this.#logger.info('[ytcr] Receiver is down. Starting again in one minute...');
+    setTimeout(() => {
+      // Skip if the plugin has been stopped or restarted in the meantime.
+      if (epoch === this.#lifecycleEpoch) {
+        this.onStop().fin(() => this.onStart(true));
+      }
+    }, 60000);
   }
 
   getConfigurationFiles(): string[] {

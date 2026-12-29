@@ -12,7 +12,6 @@ var __classPrivateFieldGet = (this && this.__classPrivateFieldGet) || function (
 };
 var _VolumeControl_commandRouter, _VolumeControl_logger, _VolumeControl_currentVolume, _VolumeControl_volumioVolumeChangeListener;
 Object.defineProperty(exports, "__esModule", { value: true });
-const Utils_js_1 = require("./Utils.js");
 class VolumeControl {
     constructor(commandRouter, logger) {
         _VolumeControl_commandRouter.set(this, void 0);
@@ -51,10 +50,11 @@ class VolumeControl {
     async getVolume() {
         if (__classPrivateFieldGet(this, _VolumeControl_currentVolume, "f") === null) {
             try {
-                const volumioVolume = await (0, Utils_js_1.kewToJSPromise)(__classPrivateFieldGet(this, _VolumeControl_commandRouter, "f").volumioretrievevolume());
+                // Not volumioretrievevolume(): with mixer type 'None' it returns nothing and sets Volumio's volume to 100.
+                const state = __classPrivateFieldGet(this, _VolumeControl_commandRouter, "f").volumioGetState();
                 __classPrivateFieldSet(this, _VolumeControl_currentVolume, {
-                    level: volumioVolume.vol,
-                    muted: volumioVolume.mute
+                    level: state.volume,
+                    muted: state.mute
                 }, "f");
             }
             catch (error) {
