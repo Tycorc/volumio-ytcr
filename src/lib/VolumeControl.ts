@@ -24,7 +24,7 @@ export default class VolumeControl {
   }
 
   async init() {
-    this.#currentVolume = await this.getVolume();
+    await this.getVolume();
     this.#logger.debug('[ytcr] VolumeControl initialized with current volume:', this.#currentVolume);
   }
 
@@ -54,6 +54,9 @@ export default class VolumeControl {
       try {
         // Not volumioretrievevolume(): with mixer type 'None' it returns nothing and sets Volumio's volume to 100.
         const state = this.#commandRouter.volumioGetState();
+        if (state.volume == undefined) {
+          throw Error('Volume not known yet');
+        }
         this.#currentVolume = {
           level: state.volume,
           muted: state.mute

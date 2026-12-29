@@ -24,7 +24,7 @@ class VolumeControl {
         __classPrivateFieldSet(this, _VolumeControl_volumioVolumeChangeListener, null, "f");
     }
     async init() {
-        __classPrivateFieldSet(this, _VolumeControl_currentVolume, await this.getVolume(), "f");
+        await this.getVolume();
         __classPrivateFieldGet(this, _VolumeControl_logger, "f").debug('[ytcr] VolumeControl initialized with current volume:', __classPrivateFieldGet(this, _VolumeControl_currentVolume, "f"));
     }
     setVolume(volume, setInternalOnly = false) {
@@ -52,6 +52,9 @@ class VolumeControl {
             try {
                 // Not volumioretrievevolume(): with mixer type 'None' it returns nothing and sets Volumio's volume to 100.
                 const state = __classPrivateFieldGet(this, _VolumeControl_commandRouter, "f").volumioGetState();
+                if (state.volume == undefined) {
+                    throw Error('Volume not known yet');
+                }
                 __classPrivateFieldSet(this, _VolumeControl_currentVolume, {
                     level: state.volume,
                     muted: state.mute
